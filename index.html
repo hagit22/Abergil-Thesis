@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>השפעת צורת הייצוג על פתרון מטלות השוואת יחסים</title>
+<style>
+/* ===== Page + 1280x720 stage that scales to the window ===== */
+html, body { margin: 0; height: 100%; background: #2b2b2b; overflow: hidden; }
+body { font-family: "Segoe UI", Arial, "Noto Sans Hebrew", sans-serif; color: #222; }
+#stage { width: 1280px; height: 720px; position: absolute; left: 50%; top: 50%; transform-origin: center; background: #fff; }
+.slide { position: absolute; inset: 0; padding: 40px 60px; box-sizing: border-box; display: none; }
+.slide.active { display: block; }
+
+/* ===== Text: everything readable from the back of the room ===== */
+h2 { font-size: 44px; margin: 0 0 24px; color: #1f3b63; border-bottom: 4px solid #c0392b; padding-bottom: 6px; display: inline-block; }
+.big { font-size: 40px; font-weight: 700; }
+.kicker { font-size: 24px; color: #c0392b; font-weight: 700; margin-bottom: 2px; }
+.mid { font-size: 30px; }
+.src { font-size: 18px; color: #999; }            /* small source caption (reference only) */
+.red { color: #c0392b; }
+.center { text-align: center; }
+.en { direction: ltr; unicode-bidi: isolate; }
+
+/* ===== Click-to-reveal ===== */
+[data-step] { visibility: hidden; }
+[data-step].shown { visibility: visible; }
+.swap[data-step] { display: none; }                 /* replaces an original in place */
+.swap[data-step].shown { display: block; }
+[data-until].gone { display: none !important; }
+#num { position: absolute; bottom: 10px; left: 18px; font-size: 18px; color: #888; }
+
+/* ===== Title slide ===== */
+.title-slide { text-align: center; padding-top: 60px; }
+.cat { display: inline-block; background: #c0392b; color: #fff; font-size: 26px; padding: 6px 26px; border-radius: 22px; margin-bottom: 26px; }
+.title-slide h1 { font-size: 52px; line-height: 1.3; color: #1f3b63; margin: 0 0 26px; }
+.title-slide .author { font-size: 36px; }
+.title-slide .adv { font-size: 28px; color: #444; margin-top: 8px; }
+.title-slide .inst { font-size: 24px; color: #666; margin-top: 46px; line-height: 1.5; }
+
+/* ===== Lists of short phrases ===== */
+.phrases { list-style: none; padding: 0; margin: 30px 0 0; }
+.phrases li { font-size: 40px; margin-bottom: 22px; }
+.phrases li::before { content: "●"; color: #c0392b; margin-left: 18px; font-size: 26px; vertical-align: middle; }
+
+/* ===== Containers ===== */
+.pair { display: inline-flex; gap: 16px; direction: ltr; }   /* left/right exactly as in the thesis */
+.pair svg { display: block; }
+.orig { border: 1px solid #ccc; }
+
+/* ===== Representations row ===== */
+.reps { display: flex; justify-content: space-around; align-items: flex-end; }
+.rep { text-align: center; }
+.rep .label { font-size: 30px; font-weight: 700; margin-top: 8px; }
+
+/* ===== Sub-question chips ===== */
+.subq { display: flex; justify-content: center; gap: 18px; margin-top: 18px; }
+.chip { border: 2px solid #1f3b63; border-radius: 12px; padding: 8px 20px; font-size: 28px; background: #f5f8fc; display: flex; align-items: center; gap: 14px; }
+
+/* ===== Bars ===== */
+.bars { display: flex; justify-content: center; gap: 80px; align-items: flex-end; height: 380px; }
+.bar-col { text-align: center; width: 170px; }
+.bar { background: #1f3b63; border-radius: 6px 6px 0 0; margin: 0 auto; width: 120px; }
+.bar.alt { background: #c0392b; }
+.bar-val { font-size: 34px; font-weight: 700; margin-bottom: 6px; }
+.bar-lab { font-size: 30px; margin-top: 8px; font-weight: 700; }
+.bar-n { font-size: 28px; color: #444; }
+.bar-n.hot { color: #fff; background: #c0392b; border-radius: 8px; display: inline-block; padding: 0 10px; }
+
+/* ===== Task screen mock ===== */
+.screen { margin: 10px auto 0; width: 640px; border: 10px solid #333; border-radius: 14px; background: #eee; padding: 26px 0 20px; text-align: center; }
+.keys { display: flex; justify-content: center; gap: 22px; margin-top: 26px; }
+.key { border: 2px solid #555; border-bottom-width: 6px; border-radius: 8px; padding: 6px 22px; font-size: 28px; background: #fff; }
+
+/* ===== Task-type grid ===== */
+.tt-row { display: flex; gap: 16px; margin-bottom: 12px; align-items: stretch; }
+.tt-head { width: 190px; font-size: 26px; font-weight: 700; display: flex; align-items: center; color: #1f3b63; }
+.tt-card { flex: 1; border: 1px solid #ccc; border-radius: 10px; padding: 6px; text-align: center; background: #fafafa; }
+.tt-card .cap { font-size: 24px; font-weight: 700; margin-top: 4px; direction: rtl; }
+.tt-card .ans { font-size: 22px; color: #c0392b; }
+.cnt { position: absolute; top: 4px; left: 8px; font-size: 20px; color: #888; font-weight: 700; }
+
+/* ===== Groups ===== */
+.groups { display: flex; justify-content: center; gap: 40px; margin-top: 30px; }
+.grp { border: 3px solid #1f3b63; border-radius: 14px; width: 300px; text-align: center; padding: 18px 10px; background: #f5f8fc; }
+.grp b { font-size: 32px; display: block; margin-top: 10px; }
+.grp span { font-size: 44px; font-weight: 700; color: #c0392b; }
+
+/* ===== 3x8 conditions grid ===== */
+.grid { margin: 0 auto; border-collapse: collapse; font-size: 24px; }
+.grid td { width: 70px; height: 50px; border: 2px solid #fff; background: #dbe4f0; text-align: center; }
+.grid th { font-size: 26px; padding: 0 12px; color: #1f3b63; }
+
+/* ===== Credits character ===== */
+.bubble { position: relative; background: #fff4ee; border: 3px solid #d97757; border-radius: 18px; padding: 14px 26px; font-size: 32px; display: inline-block; }
+.bubble::after { content: ""; position: absolute; left: -24px; top: 50%; margin-top: -12px; border: 12px solid transparent; border-right-color: #d97757; }
+</style>
+</head>
+<body>
+<div id="stage">
+
+<!-- 1. Title -->
+<section class="slide title-slide">
+  <div class="cat">פרופורציות</div>
+  <h1>השפעת צורת הייצוג<br>על פתרון מטלות השוואת יחסים</h1>
+  <div class="author">הילה אברג'יל</div>
+  <div class="adv">בהנחיית פרופ' רות סתוי וד"ר ראובן בבאי</div>
+  <div class="inst">עבודת גמר <span class="en">(M.A)</span> · החוג להוראת המדעים · אוניברסיטת תל אביב · 2010</div>
+</section>
+
+<!-- 2. Agenda -->
+<section class="slide">
+  <h2>על מה נדבר</h2>
+  <ul class="phrases" style="margin:20px auto 0;display:table">
+    <li>מה אהבתי</li><li>שאלת המחקר</li><li>ממצאים</li>
+    <li>שיטת המחקר</li><li>ביקורת</li><li>מחקר עתידי</li>
+  </ul>
+</section>
+
+<!-- 3. What I liked -->
+<section class="slide">
+  <h2>מה אהבתי</h2>
+  <ul class="phrases" style="margin:60px auto 0;display:table">
+    <li>שאלת מחקר ויזואלית וברורה</li>
+    <li data-step="1">תוצאה מובהקת <span style="color:#c0392b">(האמנם?)</span></li>
+  </ul>
+</section>
+
+<!-- 4. Question to the audience -->
+<section class="slide center">
+  <div class="big" style="font-size:52px;margin-top:20px">באיזה צד הצבע כהה יותר?</div>
+  <div id="q_pair" data-step="1" style="margin-top:40px"></div>
+  <div class="keys" style="margin-top:36px"><div class="key">ימין</div><div class="key">שווה</div><div class="key">שמאל</div></div>
+  <div data-step="2" class="big red" style="font-size:56px;margin-top:30px">שווה! &nbsp;<span class="en">1 : 2 = 3 : 6</span></div>
+</section>
+
+<!-- 5. Motivation + research questions -->
+<section class="slide">
+  <h2>מוטיבציה ושאלת המחקר</h2>
+  <div style="display:flex;align-items:center;gap:24px">
+    <div class="mid"><b>2008</b> – שתי אינטואיציות מתחרות, <b>בייצוג בדיד</b> <span class="en" style="font-size:24px">(Stavy, Babai et al.)</span></div>
+    <div id="m_pair"></div>
+  </div>
+  <div style="font-size:24px;color:#555;margin-top:2px">יותר אדום ← כהה יותר &nbsp;מול&nbsp; יותר לבן ← בהיר יותר</div>
+  <div data-step="1" class="big center" style="margin:8px 0 10px">האם <span class="red">צורת הייצוג</span> משפיעה על ההצלחה?</div>
+  <div data-step="1" class="reps">
+    <div class="rep"><img data-until="2" class="orig" src="images/rep_numbers_original.png" height="160"><div data-step="2" class="swap" id="c_num"></div><div class="label">מספרי</div></div>
+    <div class="rep"><img data-until="2" class="orig" src="images/rep_dots_original.png" height="160"><div data-step="2" class="swap" id="c_dots"></div><div class="label">בדיד</div></div>
+    <div class="rep"><img data-until="2" class="orig" src="images/rep_layers_original.png" height="160"><div data-step="2" class="swap" id="c_lay"></div><div class="label">רציף</div></div>
+  </div>
+  <div data-step="3" class="center" style="margin-top:14px">
+    <div class="kicker">שאלות משנה</div>
+    <div class="subq" style="margin-top:6px">
+      <div class="chip">האם אופי המשימה משפיע על ההצלחה?</div>
+      <div style="font-size:40px;color:#c0392b;align-self:center">⬅</div>
+      <div class="chip">ואם כן – האם זה שונה בין צורות הייצוג?</div>
+    </div>
+  </div>
+  <div class="src center" data-until="2" style="margin-top:6px">מתוך העבודה, עמ' 13</div>
+</section>
+
+<!-- 7. Method: the task -->
+<section class="slide center">
+  <div class="kicker">שיטת המחקר</div><h2>מה עשו הנבדקים?</h2>
+  <div class="screen">
+    <div class="mid" style="margin-bottom:18px"><b>באיזה צד הצבע כהה יותר?</b></div>
+    <div id="t_pair"></div>
+    <div class="keys"><div class="key">ימין</div><div class="key">שווה</div><div class="key">שמאל</div></div>
+  </div>
+  <div class="mid" style="margin-top:26px"><b>82 משימות</b> &nbsp;·&nbsp; נמדד: <b>✓ דיוק</b> &nbsp;+&nbsp; <b>⏱ זמן תגובה</b></div>
+  <div class="src" style="font-size:22px;margin-top:8px">זמן – לתשובות נכונות בלבד</div>
+</section>
+
+<!-- 6. Result: accuracy -->
+<section class="slide">
+  <div class="kicker">ממצאים</div><h2>אחוז תשובות נכונות</h2>
+  <div data-until="1" class="center" style="margin-top:40px">
+    <img class="orig" src="images/table2_accuracy.png" style="width:1050px"><div class="src">טבלה 2 בעבודה</div>
+  </div>
+  <div data-step="1" class="swap">
+    <div class="bars" id="bars_acc"></div>
+    <div class="big center" style="margin-top:20px">מספרי &gt; בדיד &gt; רציף</div>
+  </div>
+</section>
+
+<!-- 6b. Result: response time -->
+<section class="slide">
+  <div class="kicker">ממצאים</div><h2>זמן תגובה בשניות (תשובות נכונות)</h2>
+  <div data-until="1" class="center" style="margin-top:30px">
+    <img class="orig" src="images/table4_response_time.png" style="width:1050px"><div class="src">טבלה 4 בעבודה</div>
+  </div>
+  <div data-step="1" class="swap">
+    <div class="bars" id="bars_rt_res"></div>
+    <div class="big center" style="margin-top:20px">בדיד – האיטי ביותר · מספרי ורציף – דומים</div>
+    <div class="center" style="font-size:22px;color:#777;margin-top:10px">בדיד – כנראה ספירה: מדויק אך איטי · רציף – מבט חטוף: מהיר אך פחות מדויק</div>
+  </div>
+</section>
+
+
+<!-- 9. Method: groups -->
+<section class="slide center">
+  <div class="kicker">שיטת המחקר</div><h2>מי השתתף?</h2>
+  <div class="big" style="margin-top:10px">96 סטודנטים · גילאי <span class="en">25–40</span> · קורס תכנות</div>
+  <div data-step="1" class="groups">
+    <div class="grp"><div id="g1"></div><b>מספרי</b><span>32</span><div class="mid">82 משימות</div></div>
+    <div class="grp"><div id="g2"></div><b>בדיד</b><span>32</span><div class="mid">82 משימות</div></div>
+    <div class="grp"><div id="g3"></div><b>רציף</b><span>32</span><div class="mid">82 משימות</div></div>
+  </div>
+  <div data-step="1" class="mid" style="margin-top:24px">כל קבוצה – <b>ייצוג אחד בלבד</b> · אותן משימות לכולם</div>
+</section>
+
+<!-- 8. Method: task types (the trap) -->
+<section class="slide">
+  <div class="kicker" style="text-align:right">שיטת המחקר</div><h2 style="margin-bottom:12px">סוגי המשימות</h2>
+  <div data-until="1" class="center">
+    <img class="orig" src="images/table1_task_types.png" style="height:540px"><div class="src">טבלה 1 בעבודה</div>
+  </div>
+  <div data-step="1" class="swap" id="tasktypes"></div>
+</section>
+
+<!-- 10. Critique: small groups, many subdivisions -->
+<section class="slide">
+  <div class="kicker">בבסיס: 32 נבדקים בכל קבוצת ייצוג</div><h2>ביקורת: הרבה חלוקות</h2>
+  <div data-step="1" class="center" style="margin-top:26px">
+    <table class="grid"><tr><th></th><th colspan="8">8 סוגי משימות</th></tr><tr><th>מספרי</th><td>10</td><td>10</td><td>10</td><td>10</td><td>10</td><td>10</td><td>12</td><td>10</td></tr><tr><th>בדיד</th><td>10</td><td>10</td><td>10</td><td>10</td><td>10</td><td>10</td><td>12</td><td>10</td></tr><tr><th>רציף</th><td>10</td><td>10</td><td>10</td><td>10</td><td>10</td><td>10</td><td>12</td><td>10</td></tr></table>
+    <div class="mid" style="margin-top:16px"><b>3 ייצוגים × 8 סוגים = 24 תנאים</b> · כ־10 משימות בכל תא</div>
+  </div>
+</section>
+
+<!-- 10b. Critique: response-time sample -->
+<section class="slide">
+  <div class="kicker">בבסיס: 32 נבדקים בכל קבוצת ייצוג</div><h2>ביקורת: זמן תגובה</h2>
+  <div class="mid"><b>בניתוח זמני התגובה נשארו:</b></div>
+  <div class="groups">
+    <div class="grp"><b>מספרי</b><span style="color:#1f3b63">30</span></div>
+    <div class="grp"><b>בדיד</b><span style="color:#1f3b63">27</span></div>
+    <div class="grp" style="border-color:#c0392b;background:#fdecea"><b>רציף</b><span>10</span></div>
+  </div>
+  <div class="center" style="font-size:24px;color:#666;margin-top:26px">נכללו רק מי שענו נכון על 40% לפחות בכל סוג משימה</div>
+  <div class="src center">טבלה 4 בעבודה</div>
+</section>
+
+<!-- 11. Future research -->
+<section class="slide">
+  <h2>מחקר עתידי</h2>
+  <ul class="phrases" style="margin-top:40px">
+    <li>כל נבדק – בכל שלושת הייצוגים</li>
+    <li data-step="1">תלמידי בית ספר</li>
+    <li data-step="2">הפרש בכמויות מול הפרש ביחסים <span style="font-size:28px;color:#1f3b63;border:2px solid #1f3b63;border-radius:8px;padding:0 10px;margin-right:10px"><span dir="ltr">+1</span> מול <span dir="ltr">×1½</span></span></li>
+    <li data-step="3">ייצוג שמיעתי: קצב / עוצמה 🔊</li>
+  </ul>
+</section>
+
+<!-- 12. Thanks + credits -->
+<section class="slide center" style="padding-top:70px">
+  <div style="font-size:90px;font-weight:700;color:#1f3b63;margin-top:120px">תודה!</div>
+  <div style="position:absolute;bottom:40px;left:0;right:0;display:flex;justify-content:center;align-items:center;gap:26px">
+    <div class="bubble">בעזרתי, <span class="en">Claude.ai</span> 😉</div>
+    <!-- original simple winking face in warm orange (not a logo) -->
+    <svg width="120" height="120" viewBox="0 0 100 100">
+      <circle cx="50" cy="50" r="46" fill="#d97757"/>
+      <circle cx="35" cy="42" r="6" fill="#fff"/>
+      <path d="M58 42 Q66 36 74 42" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/>
+      <path d="M32 62 Q50 78 68 62" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/>
+    </svg>
+  </div>
+</section>
+
+</div>
+<div id="num"></div>
+
+<script>
+/* ===== Drawing helpers (colored reconstructions of the thesis examples) ===== */
+const RED = "#d62828", WHITE = "#ffffff", BG = "#9e9e9e";
+const POS = [[0.25,0.22],[0.72,0.20],[0.50,0.42],[0.22,0.55],[0.78,0.52],[0.45,0.78],[0.20,0.85],[0.75,0.82],[0.50,0.15]];
+const ORDER = [0,4,2,6,1,5,3,7,8];   // spreads drops so colors are mixed
+
+// One square container with r red and w white drops
+function dotsBox(r, w, size) {
+  let s = `<svg width="${size}" height="${size}" viewBox="0 0 100 100"><rect x="1" y="1" width="98" height="98" fill="${BG}" stroke="#333" stroke-width="2"/>`;
+  Array(r).fill(RED).concat(Array(w).fill(WHITE)).forEach((c, i) => {
+    const [x, y] = POS[ORDER[i]];
+    s += `<circle cx="${x*100}" cy="${y*100}" r="8" fill="${c}" stroke="#555" stroke-width="0.8"/>`;
+  });
+  return s + "</svg>";
+}
+const dotsPair = (l, r, size) => `<div class="pair">${dotsBox(l[0], l[1], size)}${dotsBox(r[0], r[1], size)}</div>`;
+
+// Numbers container: red digit; white digit is unreadable in the scan -> "?"
+const numBox = (red, size) => `<svg width="${size}" height="${size}" viewBox="0 0 100 100"><rect x="1" y="1" width="98" height="98" fill="${BG}" stroke="#333" stroke-width="2"/>
+  <text x="35" y="60" font-size="30" font-weight="700" fill="${RED}" text-anchor="middle" font-family="Arial">${red}</text>
+  <text x="65" y="60" font-size="30" font-weight="700" fill="${WHITE}" text-anchor="middle" font-family="Arial">?</text></svg>`;
+
+// Layers container: height fractions measured from the scan (white middle, red bottom)
+const layerBox = (white, red, h) => `<svg width="${h*0.28}" height="${h}" viewBox="0 0 28 100"><rect x="1" y="1" width="26" height="98" fill="${BG}"/>
+  <rect x="1" y="${99-(white+red)*98}" width="26" height="${white*98}" fill="${WHITE}"/>
+  <rect x="1" y="${99-red*98}" width="26" height="${red*98}" fill="${RED}"/>
+  <rect x="1" y="1" width="26" height="98" fill="none" stroke="#333" stroke-width="1.5"/></svg>`;
+
+const $ = id => document.getElementById(id);
+
+// Slide 4: question to the audience (Table 1, incongruent example)
+$("q_pair").innerHTML = dotsPair([1,2],[3,6],210);
+// Slide 5: 2008 drops + representations (page 13 examples)
+$("m_pair").innerHTML = dotsPair([1,2],[3,6],80);
+$("c_num").innerHTML = `<div class="pair">${numBox(5,160)}${numBox(3,160)}</div>`;
+$("c_dots").innerHTML = dotsPair([3,5],[1,3],160);
+$("c_lay").innerHTML = `<div class="pair" style="gap:40px">${layerBox(0.36,0.21,160)}${layerBox(0.21,0.07,160)}</div>`;
+// Slide 7: one task on a screen (Table 1 example)
+$("t_pair").innerHTML = dotsPair([2,1],[5,2],170);
+// Slide 9: small icons of each representation
+$("g1").innerHTML = `<div class="pair">${numBox(5,70)}${numBox(3,70)}</div>`;
+$("g2").innerHTML = dotsPair([3,5],[1,3],70);
+$("g3").innerHTML = `<div class="pair" style="gap:24px">${layerBox(0.36,0.21,70)}${layerBox(0.21,0.07,70)}</div>`;
+
+// Slide 8: task types with the thesis's own examples (Table 1, p.16)
+const TT = [
+  ["קונגרואנטי לאדום", [[[2,2],[3,2],"רק האדום גדל","ימין",10,94], [[2,1],[5,2],"האדום גדל יותר","ימין",10,79], [[1,2],[2,3],"גדלים באותה מידה","ימין",10,70]]],
+  ["קונגרואנטי ללבן",  [[[2,2],[2,3],"רק הלבן גדל","שמאל",10,94], [[1,2],[2,5],"הלבן גדל יותר","שמאל",10,80], [[3,2],[2,1],"גדלים באותה מידה","ימין",10,70]]],
+  ["אינקונגרואנטי",    [[[1,2],[3,6],"יחס שווה","שווה",12,75], [[2,2],[3,3],"יחס שווה, 50/50","שווה",10,94]]]
+];
+$("tasktypes").innerHTML = TT.map(([head, items]) =>
+  `<div class="tt-row"><div class="tt-head">${head}</div>` +
+  items.map(([l, r, cap, ans, n, pct]) => `<div class="tt-card" style="position:relative"><div class="cnt"><span dir="ltr">×${n || 10}</span></div>${dotsPair(l, r, 88)}<div class="cap">${cap}</div><div class="ans">${ans} · <b style="color:#1f3b63">${pct}%</b> נכונות</div></div>`).join("") +
+  (items.length === 2 ? `<div class="tt-card" style="visibility:hidden"></div>` : "") + `</div>`).join("");
+
+// Bar charts: exact values from Tables 2 and 4
+function bars(id, data, max, unit, hotIdx) {
+  $(id).innerHTML = data.map(([lab, v, n], i) =>
+    `<div class="bar-col"><div class="bar-val"><span dir="ltr">${v}${unit}</span></div>
+     <div class="bar ${hotIdx === i ? 'alt' : ''}" style="height:${v / max * 250}px"></div>
+     <div class="bar-lab">${lab}</div><div class="bar-n ${hotIdx === i ? 'hot' : ''}"><span dir="ltr">N=${n}</span></div></div>`).join("");
+}
+bars("bars_acc", [["מספרי",91.2,32],["בדיד",85.2,32],["רציף",69.6,32]], 100, "%");
+bars("bars_rt_res", [["מספרי",4.3,30],["בדיד",6.6,27],["רציף",4.2,10]], 7, "");
+
+/* ===== Navigation: click / arrows / space (right edge or right arrow = back) ===== */
+const slides = [...document.querySelectorAll(".slide")];
+let cur = 0, step = 0;
+const maxStep = s => Math.max(0, ...[...s.querySelectorAll("[data-step],[data-until]")].map(e => +(e.dataset.step || e.dataset.until)));
+function render() {
+  slides.forEach((s, i) => s.classList.toggle("active", i === cur));
+  const s = slides[cur];
+  s.querySelectorAll("[data-step]").forEach(e => e.classList.toggle("shown", step >= +e.dataset.step));
+  s.querySelectorAll("[data-until]").forEach(e => e.classList.toggle("gone", step >= +e.dataset.until));
+  $("num").textContent = (cur + 1) + " / " + slides.length;
+}
+function next() { if (step < maxStep(slides[cur])) step++; else if (cur < slides.length - 1) { cur++; step = 0; } render(); }
+function prev() { if (step > 0) step--; else if (cur > 0) { cur--; step = maxStep(slides[cur]); } render(); }
+document.addEventListener("keydown", e => {
+  if (["ArrowLeft","ArrowDown"," ","PageDown","Enter"].includes(e.key)) { e.preventDefault(); next(); }
+  if (["ArrowRight","ArrowUp","PageUp","Backspace"].includes(e.key)) { e.preventDefault(); prev(); }
+  if (e.key === "Home") { cur = 0; step = 0; render(); }
+});
+document.addEventListener("click", e => e.clientX > innerWidth * 0.85 ? prev() : next());
+function fit() { const k = Math.min(innerWidth / 1280, innerHeight / 720); $("stage").style.transform = `translate(-50%,-50%) scale(${k})`; }
+addEventListener("resize", fit); fit(); render();
+</script>
+</body>
+</html>
